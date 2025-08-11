@@ -12,7 +12,17 @@ void EventHandler() {
         if (event.type == SDL_QUIT) {
             quit = true;
         }
+        else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED) {
+            glViewport(0, 0, event.window.data1, event.window.data2);
+        }
     }
+}
+
+void printSystemInfo() {
+    std::cout << "OpenGL version: " << glGetString(GL_VERSION) << std::endl;
+    std::cout << "GLSL version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
+    std::cout << "Vendor: " << glGetString(GL_VENDOR) << std::endl;
+    std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
 }
 
 
@@ -65,6 +75,11 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Enable vsync
+    SDL_GL_SetSwapInterval(1);
+
+    // Print system information
+    printSystemInfo();
 
 
     // Main rendering loop
@@ -73,12 +88,12 @@ int main(int argc, char* argv[]) {
         EventHandler();
 
         // OpenGL rendering
-        glViewport(0, 0, 800, 600);  
-        glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+        //glViewport(0, 0, 800, 600);  
+       
+        glClearColor(0.1f, 0.2f, 0.4f, 1.0f);  // Dark blue
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         // Your OpenGL drawing code would go here
-
         SDL_GL_SwapWindow(window);
     }
 
