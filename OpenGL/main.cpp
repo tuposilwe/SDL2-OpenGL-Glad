@@ -1,106 +1,249 @@
 #include<iostream>
 #include <SDL.h>
 #include <glad/glad.h> // Include GLAD header
+#include <vector>
 
 using namespace std;
+
+// Globals
+int gScreenWidth = 800;
+int gScreenHeight = 600;
+
+SDL_Window* window = nullptr;
+SDL_GLContext context = nullptr;
 
 SDL_Event event;
 bool quit = false;
 
+// VAO
+GLuint gVertexArrayObject = 0;
+
+// VBO
+GLuint gVertexBufferObject = 0;
+
+// Program Object (for our shaders)
+GLuint gGraphicsPipelineShaderProgram = 0;
+
+
+// Vertex Shader source code
+const char* gVertexShaderSource =
+"#version 410 core\n"
+"layout (location = 0) in vec3 aPos;\n"
+"void main()\n"
+"{\n"
+"   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
+"}\0";
+//Fragment Shader source code
+const char* gFragmentShaderSource =
+"#version 410 core\n"
+"out vec4 FragColor;\n"
+"void main()\n"
+"{\n"
+"   FragColor = vec4(1.0f, 0.5f, 0.0f, 1.0f);\n"
+"}\n\0";
+
 void EventHandler() {
-    while (SDL_PollEvent(&event)) {
-        if (event.type == SDL_QUIT) {
-            quit = true;
-        }
-        else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED) {
-            glViewport(0, 0, event.window.data1, event.window.data2);
-        }
-    }
+	while (SDL_PollEvent(&event)) {
+		if (event.type == SDL_QUIT) {
+			quit = true;
+		}
+		else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED) {
+			glViewport(0, 0, event.window.data1, event.window.data2);
+		}
+	}
 }
 
 void printSystemInfo() {
-    std::cout << "OpenGL version: " << glGetString(GL_VERSION) << std::endl;
-    std::cout << "GLSL version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
-    std::cout << "Vendor: " << glGetString(GL_VENDOR) << std::endl;
-    std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
+	std::cout << "OpenGL version: " << glGetString(GL_VERSION) << std::endl;
+	std::cout << "GLSL version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
+	std::cout << "Vendor: " << glGetString(GL_VENDOR) << std::endl;
+	std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
 }
 
+void VertexSpecification() {
+	const vector<GLfloat> vertexPosition{
+		// x y z
+		-0.8f,-0.8f,0.0f, // vertex 1
+		 0.8f,-0.8f,0.0f, // vertex 2
+		 0.0f,0.8f,0.0f // vertex 3
+	};
+
+	glGenVertexArrays(1, &gVertexArrayObject);
+	glBindVertexArray(gVertexArrayObject);
+
+	// Start generating our VBO
+	glGenBuffers(1, &gVertexBufferObject);
+	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
+	glBufferData(GL_ARRAY_BUFFER,
+		vertexPosition.size() * sizeof(GLfloat),
+		vertexPosition.data(),
+		GL_STATIC_DRAW
+	);
+	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(
+		0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0
+	);
+
+	glBindVertexArray(0);
+	glDisableVertexAttribArray(0);
+
+}
+
+GLuint CompileShader(GLuint type, const string& source) {
+	GLuint shaderObject;
+
+	if (type == GL_VERTEX_SHADER) {
+		shaderObject = glCreateShader(GL_VERTEX_SHADER);
+	}
+	else if (type == GL_FRAGMENT_SHADER)
+	{
+		shaderObject = glCreateShader(GL_FRAGMENT_SHADER);
+	}
+	const char* src = source.c_str();
+	glShaderSource(shaderObject, 1, &src, nullptr);
+	glCompileShader(shaderObject);
+
+	return shaderObject;
+};
+
+GLuint CreateShaderProgram(const string& vertexshadersource,
+	const string& fragmentshadersource) {
+	GLuint programObject = glCreateProgram();
+
+	GLuint myVertexShader = CompileShader(GL_VERTEX_SHADER, vertexshadersource);
+	GLuint myFragmentShader = CompileShader(GL_FRAGMENT_SHADER, fragmentshadersource);
+
+	glAttachShader(programObject, myVertexShader);
+	glAttachShader(programObject, myFragmentShader);
+	glLinkProgram(programObject);
+
+	// Validate our program
+	glValidateProgram(programObject);
+	// glDetachShader,glDeleteShader
+
+	return programObject;
+}
+
+void CreateGraphicsPipeline() {
+	gGraphicsPipelineShaderProgram =
+		CreateShaderProgram(gVertexShaderSource, gFragmentShaderSource);
+}
+
+void PreDraw() {
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+
+	glViewport(0, 0, gScreenWidth, gScreenHeight);
+	glClearColor(1.f, 1.f, 0.f, 1.f);
+
+	glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+
+	glUseProgram(gGraphicsPipelineShaderProgram);
+}
+
+void Draw() {
+	glBindVertexArray(gVertexArrayObject);
+	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
+
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+}
+
+void InitializeProgram() {
+	// sdl creation
+	if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+		cout << "SDL Initialization failed!" << endl;
+		exit(1);
+	}
+
+	// 2. Set OpenGL attributes
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+
+	// 3. Create SDL Window with OpenGL support
+	window = SDL_CreateWindow(
+		"SDL2 OpenGL",
+		SDL_WINDOWPOS_CENTERED,
+		SDL_WINDOWPOS_CENTERED,
+		gScreenWidth,
+		gScreenHeight,
+		SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
+
+	if (!window) {
+		cout << "failed to create the window" << endl;
+		SDL_Quit();
+
+		exit(1);
+	}
+
+	// 4. Create OpenGL Context
+	context = SDL_GL_CreateContext(window);
+
+	if (!context) {
+		cout << "Failed to create OpenGL context" << SDL_GetError() << endl;
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+		exit(1);
+	}
+
+	// 5. Initialize GLAD
+	if (!gladLoadGLLoader(SDL_GL_GetProcAddress)) {
+		cout << "Failed to initialize GLAD" << endl;
+		SDL_GL_DeleteContext(context);
+		SDL_DestroyWindow(window);
+		SDL_Quit();
+		exit(1);
+	}
+
+	// Enable vsync
+	SDL_GL_SetSwapInterval(1);
+
+	// Print system information
+	printSystemInfo();
+
+}
+
+void MainLoop() {
+	while (!quit) {
+		// Event Handling
+		EventHandler();
+
+		PreDraw();
+
+		Draw();
+
+		// OpenGL rendering
+		//glViewport(0, 0, 800, 600);  
+
+		//glClearColor(0.1f, 0.2f, 0.4f, 1.0f);  // Dark blue
+		//glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		// Your OpenGL drawing code would go here
+		SDL_GL_SwapWindow(window);
+	}
+}
+
+void CleanUp() {
+	// Cleanup
+	SDL_GL_DeleteContext(context);
+	SDL_DestroyWindow(window);
+	SDL_Quit();
+}
 
 int main(int argc, char* argv[]) {
-    // 1. Initialize SDL
-    // sdl creation
-    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        cout << "SDL Initialization failed!"<<endl;
-        return 1;
-    }
+	// 1. Initialize SDL
+	InitializeProgram();
 
-    // 2. Set OpenGL attributes
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+	VertexSpecification();
 
-    // 3. Create SDL Window with OpenGL support
-    SDL_Window* window = SDL_CreateWindow(
-        "SDL2 OpenGL",
-        SDL_WINDOWPOS_CENTERED,
-        SDL_WINDOWPOS_CENTERED,
-        800,
-        600,
-        SDL_WINDOW_SHOWN| SDL_WINDOW_OPENGL);
+	CreateGraphicsPipeline();
 
-    if (!window) {
-        cout << "failed to create the window"<<endl;
-        SDL_Quit();
+	// Main rendering loop
+	MainLoop();
 
-        return 1;
-    }
+	CleanUp();
 
-    // 4. Create OpenGL Context
-    SDL_GLContext context = SDL_GL_CreateContext(window);
-    if (!context) {
-        cout << "Failed to create OpenGL context" << SDL_GetError() << endl;
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return 1;
-    }
-
-    // 5. Initialize GLAD
-    if (!gladLoadGLLoader(SDL_GL_GetProcAddress)) {
-        cout << "Failed to initialize GLAD" << endl;
-        SDL_GL_DeleteContext(context);
-        SDL_DestroyWindow(window);
-        SDL_Quit();
-        return 1;
-    }
-
-    // Enable vsync
-    SDL_GL_SetSwapInterval(1);
-
-    // Print system information
-    printSystemInfo();
-
-
-    // Main rendering loop
-    while (!quit) {
-        // Event Handling
-        EventHandler();
-
-        // OpenGL rendering
-        //glViewport(0, 0, 800, 600);  
-       
-        glClearColor(0.1f, 0.2f, 0.4f, 1.0f);  // Dark blue
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        // Your OpenGL drawing code would go here
-        SDL_GL_SwapWindow(window);
-    }
-
-    // Cleanup
-    SDL_GL_DeleteContext(context);
-    SDL_DestroyWindow(window);
-    SDL_Quit();
-
-    return 0;
+	return 0;
 }
