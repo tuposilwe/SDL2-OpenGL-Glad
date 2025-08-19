@@ -103,6 +103,30 @@ GLuint CompileShader(GLuint type, const string& source) {
 	glShaderSource(shaderObject, 1, &src, nullptr);
 	glCompileShader(shaderObject);
 
+	int result;
+	glGetShaderiv(shaderObject, GL_COMPILE_STATUS, &result);
+
+	if (result == GL_FALSE) {
+		int length;
+		glGetShaderiv(shaderObject, GL_INFO_LOG_LENGTH, &length);
+		char* errorMessages = new char[length];
+		glGetShaderInfoLog(shaderObject, length, &length, errorMessages);
+
+		if (type == GL_VERTEX_SHADER) {
+			cout << "ERROR: GL_VERTEX_SHADER compilation failed!\n" << errorMessages << "\n";
+		}
+		else if (type == GL_FRAGMENT_SHADER) {
+			cout << "ERROR: GL_FRAGMENT_SHADER compilation failed!\n" << errorMessages << "\n";
+		}
+		// Reclaim our memory
+		delete[] errorMessages;
+	  // delete our broken shader
+		glDeleteShader(shaderObject);
+
+		return 0;
+	}
+
+
 	return shaderObject;
 };
 
