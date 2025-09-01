@@ -4,6 +4,14 @@
 #include <vector>
 #include <string>
 #include<fstream>
+#define GLM_FORCE_SWIZZLE
+
+// Include all GLM core / GLSL features
+#include <glm/glm.hpp> // vec2, vec3, mat4, radians
+// Include all GLM extensions
+#include <glm/ext.hpp> // perspective, translate, rotate
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/string_cast.hpp>
 
 using namespace std;
 
@@ -16,6 +24,23 @@ SDL_GLContext context = nullptr;
 
 SDL_Event event;
 bool quit = false;
+
+
+void GlmBegginer() {
+	glm::vec3 A(1.0f,7.0f,3.4f);
+	glm::vec3 B(0.5f);
+	glm::mat4 mat(1.0f);
+
+	glm::vec3 C = glm::cross(A, B);
+	std::cout << "C: " <<  glm::to_string(C) << std::endl;
+
+	float f = glm::dot(glm::normalize(A), glm::normalize(B));
+	std::cout << "dot(A,B): is  " << f << std::endl;
+
+	std::cout << "MATRIX A: " << glm::to_string(A.zyx()) << std::endl;
+
+	std::cout << glm::to_string(mat) << f << std::endl;
+}
 
 // VAO
 // Vertex Array Object(VA0)
@@ -39,6 +64,25 @@ GLuint gIndexBufferObject = 0;
 // Program Object (for our shaders)
 GLuint gGraphicsPipelineShaderProgram = 0;
 
+
+static void GLClearAllErrors() {
+	while (glGetError() != GL_NO_ERROR) {
+
+	}
+}
+
+// Returns true if we have an error
+static bool GLCheckErrorStatus(const char* function,int line) {
+	while (GLenum error = glGetError()) {
+		std::cout << "OpenGl Error:"<< error 
+			<< "\tLine: "<<line
+			<<"\tfunction: "<< function << std::endl;
+		return true;
+	}
+	return false;
+}
+
+#define GLCheck(x) GLClearAllErrors(); x; GLCheckErrorStatus(#x,__LINE__);
 
 std::string LoadShaderAsString(const std::string& filename) {
 	std::string result = "";
@@ -224,6 +268,8 @@ void Draw() {
 	// Render data
 	//glDrawArrays(GL_TRIANGLES, 0, 6);
 	glDrawElements(GL_TRIANGLES,6, GL_UNSIGNED_INT,0);
+	//GLCheck(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);)
+
 	// Note: This is not necessary if we only have one graphics pipeline.
 	glUseProgram(0);
 }
@@ -281,7 +327,7 @@ void InitializeProgram() {
 	SDL_GL_SetSwapInterval(1);
 
 	// Print system information
-	printSystemInfo();
+	//printSystemInfo();
 
 }
 
@@ -313,6 +359,9 @@ void CleanUp() {
 }
 
 int main(int argc, char* argv[]) {
+	GlmBegginer();
+
+
 	// 1. Initialize SDL
 	InitializeProgram();
 
@@ -322,6 +371,7 @@ int main(int argc, char* argv[]) {
 
 	// Main rendering loop
 	MainLoop();
+
 
 	CleanUp();
 
