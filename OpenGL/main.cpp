@@ -18,11 +18,23 @@ SDL_Event event;
 bool quit = false;
 
 // VAO
+// Vertex Array Object(VA0)
+//Vertex Array Objects encapsulate all of the itens needed to render an object.
+// for example, we may have multiple vertex buffer objects(VBO) related to rendering one object
+// The VAO allows us to setup the openGL state to render that object using correct layout
+// and correct buffers with one call after being setup.
 GLuint gVertexArrayObject = 0;
 
 // VBO
+// Vertex Buffer Objects store infromation relating to vertices (e.g positions,normals ,textures)
+// VBOs are our mechanism for arranging geometry on the GPU
 GLuint gVertexBufferObject = 0;
 
+
+// IBO
+// This is used to store the array of indices that we want
+// to draw from,when we do indexed drawing.
+GLuint gIndexBufferObject = 0;
 
 // Program Object (for our shaders)
 GLuint gGraphicsPipelineShaderProgram = 0;
@@ -64,14 +76,13 @@ void VertexSpecification() {
 	const vector<GLfloat> vertexData{
 		// First Triangle
 		// vertexs            // Colors
-		-0.5f,-0.5f,0.0f,     1.0f,0.0f,0.0f,
-		0.5f,-0.5f,0.0f,      0.0f,1.0f,0.0f,
-		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f,
+		-0.5f,-0.5f,0.0f,     1.0f,0.0f,0.0f, //0  left
+		0.5f,-0.5f,0.0f,      0.0f,1.0f,0.0f, //1  right
+		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f, //2 Top left
 
 		// Second Triangle
-		 0.5f,-0.5f,0.0f,     0.0f,1.0f,0.0f,
-		0.5f,0.5f,0.0f,      0.0f,0.0f,1.0f,
-		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f
+		0.5f,0.5f,0.0f,      0.0f,0.0f,1.0f //3 Top right
+		
 	};
 
 	// VAO
@@ -87,7 +98,18 @@ void VertexSpecification() {
 		GL_STATIC_DRAW
 	);
 
-	
+	const std::vector<GLuint> indexBufferData = {
+		2,0,1,3,2,1
+	};
+	// Setup the Index Buffer Object (IB0 i.e EBO)
+	glGenBuffers(1, &gIndexBufferObject);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gIndexBufferObject);
+	// Populate our Index Buffer
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+		indexBufferData.size() * sizeof(GLuint),
+		indexBufferData.data(),
+		GL_STATIC_DRAW);
+
 
 	// For our Given vertex array object , we need to tell OpenGL
 	// how the information in our buffer will be used.
@@ -200,8 +222,8 @@ void Draw() {
 	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
 
 	// Render data
-	glDrawArrays(GL_TRIANGLES, 0, 6);
-
+	//glDrawArrays(GL_TRIANGLES, 0, 6);
+	glDrawElements(GL_TRIANGLES,6, GL_UNSIGNED_INT,0);
 	// Note: This is not necessary if we only have one graphics pipeline.
 	glUseProgram(0);
 }
