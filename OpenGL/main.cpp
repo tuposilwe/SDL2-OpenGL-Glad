@@ -79,18 +79,23 @@ void VertexSpecification() {
 		vertexPosition.data(),
 		GL_STATIC_DRAW
 	);
-	glEnableVertexAttribArray(0);
-	glVertexAttribPointer(
-		0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0
-	);
+	// For our Given vertex array object , we need to tell OpenGL
+	// how the information in our buffer will be used.
 
+	glEnableVertexAttribArray(0);
+	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
+
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+	// Unbind our currently bound Vertex Array Object
 	glBindVertexArray(0);
+	// Disable any attributes we opened inour Vertex Attribute Array,
+	// as we do not want to leave them open.
 	glDisableVertexAttribArray(0);
 
 }
 
 GLuint CompileShader(GLuint type, const string& source) {
-	GLuint shaderObject;
+	GLuint shaderObject{};
 
 	if (type == GL_VERTEX_SHADER) {
 		shaderObject = glCreateShader(GL_VERTEX_SHADER);
@@ -166,10 +171,17 @@ void PreDraw() {
 }
 
 void Draw() {
+	// enable our attributes
 	glBindVertexArray(gVertexArrayObject);
+
+	// Select the vertex buffer object we want to enable
 	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
 
+	// Render data
 	glDrawArrays(GL_TRIANGLES, 0, 3);
+
+	// Note: This is not necessary if we only have one graphics pipeline.
+	glUseProgram(0);
 }
 
 void InitializeProgram() {
