@@ -23,12 +23,11 @@ GLuint gVertexArrayObject = 0;
 // VBO
 GLuint gVertexBufferObject = 0;
 
+// VBO2
+GLuint gVertexBufferObject2 = 1;
+
 // Program Object (for our shaders)
 GLuint gGraphicsPipelineShaderProgram = 0;
-
-
-
-
 
 
 std::string LoadShaderAsString(const std::string& filename) {
@@ -71,6 +70,12 @@ void VertexSpecification() {
 		 0.0f,0.8f,0.0f // vertex 3
 	};
 
+	const vector<GLfloat> vertexColors{
+		1.0f,0.0f,0.0f, 
+		 0.0f,1.0f,0.0f, 
+		 0.0f,0.0f,1.0f 
+	};
+	// VAO
 	glGenVertexArrays(1, &gVertexArrayObject);
 	glBindVertexArray(gVertexArrayObject);
 
@@ -82,6 +87,18 @@ void VertexSpecification() {
 		vertexPosition.data(),
 		GL_STATIC_DRAW
 	);
+
+	// Setting up our colors
+	glGenBuffers(1, &gVertexBufferObject2);
+	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject2);
+	glBufferData(
+		GL_ARRAY_BUFFER,
+		vertexColors.size() * sizeof(GLfloat),
+		vertexColors.data(),
+		GL_STATIC_DRAW
+	);
+
+
 	// For our Given vertex array object , we need to tell OpenGL
 	// how the information in our buffer will be used.
 
@@ -89,12 +106,19 @@ void VertexSpecification() {
 	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
 
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+
+
+	// Now Linking up the attributes in our VAO
+	glEnableVertexAttribArray(1);
+
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+
 	// Unbind our currently bound Vertex Array Object
 	glBindVertexArray(0);
 	// Disable any attributes we opened inour Vertex Attribute Array,
 	// as we do not want to leave them open.
 	glDisableVertexAttribArray(0);
-
+	glDisableVertexAttribArray(1);
 }
 
 GLuint CompileShader(GLuint type, const string& source) {
