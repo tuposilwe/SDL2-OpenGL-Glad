@@ -62,10 +62,16 @@ void printSystemInfo() {
 
 void VertexSpecification() {
 	const vector<GLfloat> vertexData{
+		// First Triangle
 		// vertexs            // Colors
-		-0.8f,-0.8f,0.0f,     1.0f,0.0f,0.0f,
-		 0.8f,-0.8f,0.0f,      0.0f,1.0f,0.0f,
-		 0.0f,0.8f,0.0f  ,      0.0f,0.0f,1.0f
+		-0.5f,-0.5f,0.0f,     1.0f,0.0f,0.0f,
+		0.5f,-0.5f,0.0f,      0.0f,1.0f,0.0f,
+		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f,
+
+		// Second Triangle
+		 0.5f,-0.5f,0.0f,     0.0f,1.0f,0.0f,
+		0.5f,0.5f,0.0f,      0.0f,0.0f,1.0f,
+		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f
 	};
 
 	// VAO
@@ -90,6 +96,7 @@ void VertexSpecification() {
 	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
 
 	// Stride = how many things you have parked together 
+	//  the offset = the position data begins in the buffer.
 	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (void*)0);
 
 	// Color information
@@ -193,7 +200,7 @@ void Draw() {
 	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
 
 	// Render data
-	glDrawArrays(GL_TRIANGLES, 0, 3);
+	glDrawArrays(GL_TRIANGLES, 0, 6);
 
 	// Note: This is not necessary if we only have one graphics pipeline.
 	glUseProgram(0);
