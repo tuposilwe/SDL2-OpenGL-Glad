@@ -2,6 +2,8 @@
 #include <SDL.h>
 #include <glad/glad.h> // Include GLAD header
 #include <vector>
+#include <string>
+#include<fstream>
 
 using namespace std;
 
@@ -25,22 +27,23 @@ GLuint gVertexBufferObject = 0;
 GLuint gGraphicsPipelineShaderProgram = 0;
 
 
-// Vertex Shader source code
-const char* gVertexShaderSource =
-"#version 410 core\n"
-"layout (location = 0) in vec3 aPos;\n"
-"void main()\n"
-"{\n"
-"   gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);\n"
-"}\0";
-//Fragment Shader source code
-const char* gFragmentShaderSource =
-"#version 410 core\n"
-"out vec4 FragColor;\n"
-"void main()\n"
-"{\n"
-"   FragColor = vec4(1.0f, 0.5f, 0.0f, 1.0f);\n"
-"}\n\0";
+
+
+
+
+std::string LoadShaderAsString(const std::string& filename) {
+	std::string result = "";
+	std::string line = "";
+	std::ifstream myFile(filename.c_str());
+	if (myFile.is_open()) {
+		while (std::getline(myFile, line)) {
+			result += line + "\n";
+		}
+		myFile.close();
+	}
+	return result;
+}
+
 
 void EventHandler() {
 	while (SDL_PollEvent(&event)) {
@@ -154,8 +157,11 @@ GLuint CreateShaderProgram(const string& vertexshadersource,
 }
 
 void CreateGraphicsPipeline() {
+	std::string vertexShaderSource = LoadShaderAsString("default.vert");
+	std::string fragmentShaderSource = LoadShaderAsString("default.frag");
+
 	gGraphicsPipelineShaderProgram =
-		CreateShaderProgram(gVertexShaderSource, gFragmentShaderSource);
+		CreateShaderProgram(vertexShaderSource,fragmentShaderSource);
 }
 
 void PreDraw() {
