@@ -23,8 +23,6 @@ GLuint gVertexArrayObject = 0;
 // VBO
 GLuint gVertexBufferObject = 0;
 
-// VBO2
-GLuint gVertexBufferObject2 = 1;
 
 // Program Object (for our shaders)
 GLuint gGraphicsPipelineShaderProgram = 0;
@@ -63,18 +61,13 @@ void printSystemInfo() {
 }
 
 void VertexSpecification() {
-	const vector<GLfloat> vertexPosition{
-		// x y z
-		-0.8f,-0.8f,0.0f, // vertex 1
-		 0.8f,-0.8f,0.0f, // vertex 2
-		 0.0f,0.8f,0.0f // vertex 3
+	const vector<GLfloat> vertexData{
+		// vertexs            // Colors
+		-0.8f,-0.8f,0.0f,     1.0f,0.0f,0.0f,
+		 0.8f,-0.8f,0.0f,      0.0f,1.0f,0.0f,
+		 0.0f,0.8f,0.0f  ,      0.0f,0.0f,1.0f
 	};
 
-	const vector<GLfloat> vertexColors{
-		1.0f,0.0f,0.0f, 
-		 0.0f,1.0f,0.0f, 
-		 0.0f,0.0f,1.0f 
-	};
 	// VAO
 	glGenVertexArrays(1, &gVertexArrayObject);
 	glBindVertexArray(gVertexArrayObject);
@@ -83,21 +76,12 @@ void VertexSpecification() {
 	glGenBuffers(1, &gVertexBufferObject);
 	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
 	glBufferData(GL_ARRAY_BUFFER,
-		vertexPosition.size() * sizeof(GLfloat),
-		vertexPosition.data(),
+		vertexData.size() * sizeof(GLfloat),
+		vertexData.data(),
 		GL_STATIC_DRAW
 	);
 
-	// Setting up our colors
-	glGenBuffers(1, &gVertexBufferObject2);
-	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject2);
-	glBufferData(
-		GL_ARRAY_BUFFER,
-		vertexColors.size() * sizeof(GLfloat),
-		vertexColors.data(),
-		GL_STATIC_DRAW
-	);
-
+	
 
 	// For our Given vertex array object , we need to tell OpenGL
 	// how the information in our buffer will be used.
@@ -105,13 +89,14 @@ void VertexSpecification() {
 	glEnableVertexAttribArray(0);
 	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
 
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+	// Stride = how many things you have parked together 
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (void*)0);
 
-
-	// Now Linking up the attributes in our VAO
+	// Color information
 	glEnableVertexAttribArray(1);
+	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
 
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, (void*)0);
+	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT) * 6, (void*)(sizeof(GL_FLOAT) * 3));
 
 	// Unbind our currently bound Vertex Array Object
 	glBindVertexArray(0);
