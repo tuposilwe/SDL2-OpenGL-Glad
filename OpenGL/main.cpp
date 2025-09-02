@@ -313,13 +313,18 @@ void PreDraw() {
 
 	glUseProgram(gGraphicsPipelineShaderProgram);
 
-	GLint location = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_offset");
-	if (location >= 0) {
-		glUniform1f(location, g_uOffset);
+	glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, g_uOffset, 0.0f));
+
+	// Retrieve our location of our Model Matrix	
+	GLint u_ModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ModelMatrix");
+
+	if (u_ModelMatrixLocation >= 0) {
+		glUniformMatrix4fv(u_ModelMatrixLocation,1,GL_FALSE,&translate[0][0]);
 	}
 	else
 	{
-		std::cout << "Could not find u_offset: " << endl;
+		std::cout << "Could not find u_ModelMatrix: " << endl;
+		exit(EXIT_FAILURE);
 	}
 
 }
