@@ -22,7 +22,7 @@ int gScreenHeight = 600;
 SDL_Window* window = nullptr;
 SDL_GLContext context = nullptr;
 
-SDL_Event event;
+SDL_Event e;
 bool quit = false;
 
 
@@ -104,6 +104,8 @@ GLuint gIndexBufferObject = 0;
 // Program Object (for our shaders)
 GLuint gGraphicsPipelineShaderProgram = 0;
 
+float g_uOffset = 0.0f;
+
 
 static void GLClearAllErrors() {
 	while (glGetError() != GL_NO_ERROR) {
@@ -138,15 +140,29 @@ std::string LoadShaderAsString(const std::string& filename) {
 }
 
 
-void EventHandler() {
-	while (SDL_PollEvent(&event)) {
-		if (event.type == SDL_QUIT) {
+void Input() {
+	SDL_Event e;
+
+	while (SDL_PollEvent(&e) != 0) {
+		if (e.type == SDL_QUIT) {
 			quit = true;
 		}
-		else if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_RESIZED) {
-			glViewport(0, 0, event.window.data1, event.window.data2);
+		else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_RESIZED) {
+			glViewport(0, 0, e.window.data1, e.window.data2);
 		}
 	}
+
+	// Retrieve keyboard state
+	const Uint8* state = SDL_GetKeyboardState(NULL);
+	if (state[SDL_SCANCODE_UP]) {
+		g_uOffset += 0.01f;
+		std::cout << "g_uOffset: " << g_uOffset << std::endl;
+	}
+	if (state[SDL_SCANCODE_DOWN]) {
+		g_uOffset -= 0.01f;
+		std::cout << "g_uOffset: " << g_uOffset << std::endl;
+	}
+	 
 }
 
 void printSystemInfo() {
@@ -296,6 +312,16 @@ void PreDraw() {
 	glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
 	glUseProgram(gGraphicsPipelineShaderProgram);
+
+	GLint location = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_offset");
+	if (location >= 0) {
+		glUniform1f(location, g_uOffset);
+	}
+	else
+	{
+		std::cout << "Could not find u_offset: " << endl;
+	}
+
 }
 
 void Draw() {
@@ -374,7 +400,7 @@ void InitializeProgram() {
 void MainLoop() {
 	while (!quit) {
 		// Event Handling
-		EventHandler();
+		Input();
 
 		PreDraw();
 
@@ -399,7 +425,7 @@ void CleanUp() {
 }
 
 int main(int argc, char* argv[]) {
-	GlmBegginer();
+	//GlmBegginer();
 
 
 	// 1. Initialize SDL
