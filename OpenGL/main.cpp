@@ -313,7 +313,8 @@ void PreDraw() {
 
 	glUseProgram(gGraphicsPipelineShaderProgram);
 
-	glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, g_uOffset, 0.0f));
+	// Model transformation by translating our object into world space
+	glm::mat4 translate = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f,0.0f, g_uOffset));
 
 	// Retrieve our location of our Model Matrix	
 	GLint u_ModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ModelMatrix");
@@ -324,6 +325,24 @@ void PreDraw() {
 	else
 	{
 		std::cout << "Could not find u_ModelMatrix: " << endl;
+		exit(EXIT_FAILURE);
+	}
+
+	// Projection matrix (in perspective)
+	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gScreenWidth/(float)gScreenHeight,
+		0.1f,
+		10.0f
+		);
+
+	// Retrieve our location of our Perspective Matrix uniform
+	GLint u_ProjectionLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_Projection");
+
+	if (u_ProjectionLocation >= 0) {
+		glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
+	}
+	else
+	{
+		std::cout << "Could not find u_PerspectiveLocation: " << endl;
 		exit(EXIT_FAILURE);
 	}
 
