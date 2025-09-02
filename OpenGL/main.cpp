@@ -27,23 +27,57 @@ bool quit = false;
 
 
 void GlmBegginer() {
-	glm::vec3 A(3.0f,4.0f,0.0f);
-    glm::vec3 B(0.0f,7.0f,0.0f);
-	glm::vec3 C = glm::cross(B, A);
+	// Create a 'vertex' i.e point This is the local coordinates
+	// 1.0f at the end is the 'w' coordinate
+	// w = 1 means we have a position
+	glm::vec4 vertex(1.0f, 5.0f, 1.0f, 1.0f);
 	
-	// cross product gives you = a perpendicular vector to 2 other vectors.
-	// dot = “how much they agree”
-	std::cout << "Cross product:" << glm::to_string(C) << std::endl;
+	// Create a model matrix for our geometry
+	// Initilize with '1' for identity matrix
+	// Note: Do not count on GLM to provide you an identity matrix
+	glm::mat4 model(1.0f);
 
-	std::cout << "A: " << glm::length(A) << std::endl;
+	// perform some transformations (i.e moving us in the world)
+	// we are now in 'world space'
 
-	std::cout << "A normalized: " << glm::to_string(glm::normalize(A)) << std::endl;
+	// Scaling Matrix
+	glm::mat4 s = glm::scale(glm::mat4(1.0f), glm::vec3(2.0f, 2.0f, 2.0f));
 
-	std::cout << "A-hat: " << glm::length(glm::normalize(A)) << std::endl;
-	float dotProduct = glm::dot(glm::normalize(A), glm::normalize(B));
+	// Rotation matrix
+	glm::mat4 r = glm::rotate(glm::mat4(1.0f), glm::radians(180.0f), glm::vec3(0, 1, 0));
 
-	std::cout << "dotproduct: " << dotProduct << "\n";
-	std::cout << glm::acos(dotProduct) * 180.0/M_PI<< std::endl;
+	// Translate Matrix
+	glm::mat4 t = glm::translate(glm::mat4(1.0f),glm::vec3(0.f,0.f,-2.0f));
+
+	// translate first, then rotate, then scale
+	model = t * r * s;
+
+	for (int i = 0;i <= 3; i++) {
+	std::cout << glm::to_string(model[i]) << std::endl;
+	}
+	// Apply our 'model' matrix to the vertex
+	glm::vec4 worlspace_vertex = model * vertex;
+
+	std::cout << "\n" << "our vertex in world space \n";
+	std::cout << glm::to_string(worlspace_vertex) << std::endl;
+
+	//glm::vec3 A(3.0f,4.0f,0.0f);
+ //   glm::vec3 B(0.0f,7.0f,0.0f);
+	//glm::vec3 C = glm::cross(B, A);
+	//
+	//// cross product gives you = a perpendicular vector to 2 other vectors.
+	//// dot = “how much they agree”
+	//std::cout << "Cross product:" << glm::to_string(C) << std::endl;
+
+	//std::cout << "A: " << glm::length(A) << std::endl;
+
+	//std::cout << "A normalized: " << glm::to_string(glm::normalize(A)) << std::endl;
+
+	//std::cout << "A-hat: " << glm::length(glm::normalize(A)) << std::endl;
+	//float dotProduct = glm::dot(glm::normalize(A), glm::normalize(B));
+
+	//std::cout << "dotproduct: " << dotProduct << "\n";
+	//std::cout << glm::acos(dotProduct) * 180.0/M_PI<< std::endl;
 
 	//std::cout << "B: " << glm::length(B) << std::endl;
 }
