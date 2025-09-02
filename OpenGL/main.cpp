@@ -27,19 +27,25 @@ bool quit = false;
 
 
 void GlmBegginer() {
-	glm::vec3 A(1.0f,7.0f,3.4f);
-	glm::vec3 B(0.5f);
-	glm::mat4 mat(1.0f);
+	glm::vec3 A(3.0f,4.0f,0.0f);
+    glm::vec3 B(0.0f,7.0f,0.0f);
+	glm::vec3 C = glm::cross(B, A);
+	
+	// cross product gives you = a perpendicular vector to 2 other vectors.
+	// dot = “how much they agree”
+	std::cout << "Cross product:" << glm::to_string(C) << std::endl;
 
-	glm::vec3 C = glm::cross(A, B);
-	std::cout << "C: " <<  glm::to_string(C) << std::endl;
+	std::cout << "A: " << glm::length(A) << std::endl;
 
-	float f = glm::dot(glm::normalize(A), glm::normalize(B));
-	std::cout << "dot(A,B): is  " << f << std::endl;
+	std::cout << "A normalized: " << glm::to_string(glm::normalize(A)) << std::endl;
 
-	std::cout << "MATRIX A: " << glm::to_string(A.zyx()) << std::endl;
+	std::cout << "A-hat: " << glm::length(glm::normalize(A)) << std::endl;
+	float dotProduct = glm::dot(glm::normalize(A), glm::normalize(B));
 
-	std::cout << glm::to_string(mat) << f << std::endl;
+	std::cout << "dotproduct: " << dotProduct << "\n";
+	std::cout << glm::acos(dotProduct) * 180.0/M_PI<< std::endl;
+
+	//std::cout << "B: " << glm::length(B) << std::endl;
 }
 
 // VAO
