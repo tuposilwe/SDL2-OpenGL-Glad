@@ -106,6 +106,7 @@ GLuint gGraphicsPipelineShaderProgram = 0;
 
 float g_uOffset = -2.0f;
 float g_uRotate = 0.0f;
+float g_uScale = 0.5f;
 
 static void GLClearAllErrors() {
 	while (glGetError() != GL_NO_ERROR) {
@@ -326,6 +327,7 @@ void PreDraw() {
 
 	// Update our model matrix by applying a rotation after translation
 	model = glm::rotate(model,glm::radians(g_uRotate),glm::vec3(0.0f,1.0f,0.0f));
+	model = glm::scale(model, glm::vec3(g_uScale,g_uScale,g_uScale));
 
 	// Retrieve our location of our Model Matrix
 	GLint u_ModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ModelMatrix");
