@@ -13,6 +13,8 @@
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/string_cast.hpp>
 
+#include"Camera.hpp"
+
 using namespace std;
 
 // Globals
@@ -108,6 +110,9 @@ float g_uOffset = -2.0f;
 float g_uRotate = 0.0f;
 float g_uScale = 0.5f;
 
+// Create a single global camera;
+Camera gCamera;
+
 static void GLClearAllErrors() {
 	while (glGetError() != GL_NO_ERROR) {
 
@@ -153,24 +158,29 @@ void Input() {
 		}
 	}
 
+
+	//g_uOffset += 0.01f;
+		//std::cout << "g_uOffset: " << g_uOffset << std::endl;
+
 	// Retrieve keyboard state
 	const Uint8* state = SDL_GetKeyboardState(NULL);
+
+	float speed = 0.5f;
 	if (state[SDL_SCANCODE_UP]) {
-		g_uOffset += 0.01f;
-		std::cout << "g_uOffset: " << g_uOffset << std::endl;
+		gCamera.MoveForward(speed);
 	}
 	if (state[SDL_SCANCODE_DOWN]) {
-		g_uOffset -= 0.01f;
-		std::cout << "g_uOffset: " << g_uOffset << std::endl;
+		//g_uOffset -= 0.01f;
+		//std::cout << "g_uOffset: " << g_uOffset << std::endl;
+		gCamera.MoveBackward(speed);
 	}
 	 
 	if (state[SDL_SCANCODE_LEFT]) {
-		g_uRotate -= 1.0f;
-		std::cout << "g_uRotate: " << g_uRotate << std::endl;
+		gCamera.MoveLeft(speed);
+		
 	}
 	if (state[SDL_SCANCODE_RIGHT]) {
-		g_uRotate += 1.0f;
-		std::cout << "g_uRotate: " << g_uRotate << std::endl;
+		gCamera.MoveRight(speed);
 	}
 }
 
@@ -322,9 +332,12 @@ void PreDraw() {
 
 	glUseProgram(gGraphicsPipelineShaderProgram);
 
+	g_uRotate -= 0.1f;
+	std::cout << "g_uRotate: " << g_uRotate << std::endl;
+
 	// Model transformation by translating our object into world space
-	glm::mat4 	model = glm::rotate(glm::mat4(1.0f), glm::radians(g_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
-model = glm::translate(model, glm::vec3(0.0f,0.0f, g_uOffset));
+	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, g_uOffset));
+	model = glm::rotate(model, glm::radians(g_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
 
 	// Update our model matrix by applying a rotation after translation
 	model = glm::scale(model, glm::vec3(g_uScale,g_uScale,g_uScale));
@@ -340,6 +353,20 @@ model = glm::translate(model, glm::vec3(0.0f,0.0f, g_uOffset));
 		std::cout << "Could not find u_ModelMatrix: " << endl;
 		exit(EXIT_FAILURE);
 	}
+
+	glm::mat4 view = gCamera.GetViewMatrix();
+
+	GLint u_ViewLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ViewMatrix");
+
+	if (u_ViewLocation >= 0) {
+		glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
+	}
+	else
+	{
+		std::cout << "Could not find u_ViewMatrix: " << endl;
+		exit(EXIT_FAILURE);
+	}
+
 
 	// Projection matrix (in perspective)
 	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gScreenWidth/(float)gScreenHeight,
@@ -364,9 +391,6 @@ model = glm::translate(model, glm::vec3(0.0f,0.0f, g_uOffset));
 void Draw() {
 	// enable our attributes
 	glBindVertexArray(gVertexArrayObject);
-
-	// Select the vertex buffer object we want to enable
-	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
 
 	// Render data
 	//glDrawArrays(GL_TRIANGLES, 0, 6);
