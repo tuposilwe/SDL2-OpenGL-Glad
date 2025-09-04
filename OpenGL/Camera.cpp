@@ -40,6 +40,10 @@ void Camera::MoveBackward(float speed) {
     myEye -= mViewDirection * speed;
 };
 void Camera::MoveLeft(float speed) {
+    glm::vec3 rightVector = glm::cross(mViewDirection, mUpVector);
+    myEye -= rightVector * speed;
 };
 void Camera::MoveRight(float speed) {
+    glm::vec3 rightVector = glm::cross(mViewDirection, mUpVector);
+    myEye += rightVector * speed;
 };
