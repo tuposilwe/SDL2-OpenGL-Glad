@@ -147,6 +147,9 @@ std::string LoadShaderAsString(const std::string& filename) {
 
 
 void Input() {
+	static int mouseX=gScreenWidth/2;
+	static int mouseY= gScreenHeight/2;
+
 	SDL_Event e;
 
 	while (SDL_PollEvent(&e) != 0) {
@@ -155,6 +158,11 @@ void Input() {
 		}
 		else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_RESIZED) {
 			glViewport(0, 0, e.window.data1, e.window.data2);
+		}
+		else if (e.type == SDL_MOUSEMOTION) {
+			mouseX += e.motion.xrel;
+			mouseY += e.motion.yrel;
+			gCamera.MouseLook(mouseX, mouseY);
 		}
 	}
 
@@ -459,6 +467,9 @@ void InitializeProgram() {
 }
 
 void MainLoop() {
+	SDL_WarpMouseInWindow(window, gScreenWidth / 2, gScreenHeight / 2);
+	SDL_SetRelativeMouseMode(SDL_TRUE);
+
 	while (!quit) {
 		// Event Handling
 		Input();
