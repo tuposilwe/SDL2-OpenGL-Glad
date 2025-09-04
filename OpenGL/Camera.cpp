@@ -19,13 +19,14 @@ glm::mat4 Camera::GetViewMatrix() const {
 void Camera::MouseLook(int mouseX, int mouseY) {
     std::cout << "mouse: " << mouseX << "," << mouseY << std::endl;
     glm::vec2  currentMouse = glm::vec2(mouseX, mouseY);
-    glm::vec2 mouseDelta = mOldMousePosition - currentMouse;
-
+   
    static bool firstLook = true;
     if (firstLook) {
         mOldMousePosition = currentMouse;
         firstLook = false;
     }
+
+    glm::vec2 mouseDelta = mOldMousePosition - currentMouse;
 
     float mX = mouseX;
     mViewDirection = glm::rotate(mViewDirection, glm::radians(mouseDelta.x), mUpVector);
@@ -41,9 +42,9 @@ void Camera::MoveBackward(float speed) {
 };
 void Camera::MoveLeft(float speed) {
     glm::vec3 rightVector = glm::cross(mViewDirection, mUpVector);
-    myEye -= rightVector * speed;
+    myEye -= (rightVector * speed);
 };
 void Camera::MoveRight(float speed) {
     glm::vec3 rightVector = glm::cross(mViewDirection, mUpVector);
-    myEye += rightVector * speed;
+    myEye += (rightVector * speed);
 };

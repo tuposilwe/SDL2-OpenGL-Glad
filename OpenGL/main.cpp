@@ -18,14 +18,20 @@
 using namespace std;
 
 // Globals
-int gScreenWidth = 800;
-int gScreenHeight = 600;
-
-SDL_Window* window = nullptr;
-SDL_GLContext context = nullptr;
+struct App {
+	int mScreenWidth = 800;
+	int mScreenHeight = 800;
+	SDL_Window* mGraphicsApplicationWindow = nullptr;
+	SDL_GLContext mOpenGLContext = nullptr;
+	bool mQuit = false;
+	// Program Object (for our shaders)
+	GLuint mGraphicsPipelineShaderProgram = 0;
+	// Create a single global camera;
+	Camera mCamera;
+};
 
 SDL_Event e;
-bool gQuit = false;
+
 
 
 void GlmBegginer() {
@@ -84,34 +90,36 @@ void GlmBegginer() {
 	//std::cout << "B: " << glm::length(B) << std::endl;
 }
 
-// VAO
+struct Mesh3D {
+	// VAO
 // Vertex Array Object(VA0)
 //Vertex Array Objects encapsulate all of the itens needed to render an object.
 // for example, we may have multiple vertex buffer objects(VBO) related to rendering one object
 // The VAO allows us to setup the openGL state to render that object using correct layout
 // and correct buffers with one call after being setup.
-GLuint gVertexArrayObject = 0;
+	GLuint mVertexArrayObject = 0;
 
-// VBO
-// Vertex Buffer Objects store infromation relating to vertices (e.g positions,normals ,textures)
-// VBOs are our mechanism for arranging geometry on the GPU
-GLuint gVertexBufferObject = 0;
+	// VBO
+	// Vertex Buffer Objects store infromation relating to vertices (e.g positions,normals ,textures)
+	// VBOs are our mechanism for arranging geometry on the GPU
+	GLuint mVertexBufferObject = 0;
 
 
-// IBO
-// This is used to store the array of indices that we want
-// to draw from,when we do indexed drawing.
-GLuint gIndexBufferObject = 0;
+	// IBO
+	// This is used to store the array of indices that we want
+	// to draw from,when we do indexed drawing.
+	GLuint mIndexBufferObject = 0;
 
-// Program Object (for our shaders)
-GLuint gGraphicsPipelineShaderProgram = 0;
+	float m_uOffset = -2.0f;
+	float m_uRotate = 0.0f;
+	float m_uScale = 0.5f;
 
-float g_uOffset = -2.0f;
-float g_uRotate = 0.0f;
-float g_uScale = 0.5f;
+};
 
-// Create a single global camera;
-Camera gCamera;
+
+App gApp; // Global Application
+Mesh3D gMesh1;
+
 
 static void GLClearAllErrors() {
 	while (glGetError() != GL_NO_ERROR) {
@@ -147,14 +155,14 @@ std::string LoadShaderAsString(const std::string& filename) {
 
 
 void Input() {
-	static int mouseX=gScreenWidth/2;
-	static int mouseY= gScreenHeight/2;
+	static int mouseX=gApp.mScreenWidth/2;
+	static int mouseY= gApp.mScreenHeight/2;
 
 	SDL_Event e;
 
 	while (SDL_PollEvent(&e) != 0) {
 		if (e.type == SDL_QUIT) {
-			gQuit = true;
+			gApp.mQuit = true;
 		}
 		else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_RESIZED) {
 			glViewport(0, 0, e.window.data1, e.window.data2);
@@ -162,7 +170,7 @@ void Input() {
 		else if (e.type == SDL_MOUSEMOTION) {
 			mouseX += e.motion.xrel;
 			mouseY += e.motion.yrel;
-			gCamera.MouseLook(mouseX, mouseY);
+			gApp.mCamera.MouseLook(mouseX, mouseY);
 		}
 	}
 
@@ -175,24 +183,24 @@ void Input() {
 
 	float speed = 0.5f;
 	if (state[SDL_SCANCODE_UP]) {
-		gCamera.MoveForward(speed);
+		gApp.mCamera.MoveForward(speed);
 	}
 	if (state[SDL_SCANCODE_DOWN]) {
 		//g_uOffset -= 0.01f;
 		//std::cout << "g_uOffset: " << g_uOffset << std::endl;
-		gCamera.MoveBackward(speed);
+		gApp.mCamera.MoveBackward(speed);
 	}
 	 
 	if (state[SDL_SCANCODE_LEFT]) {
-		gCamera.MoveLeft(speed);
+		gApp.mCamera.MoveLeft(speed);
 		
 	}
 	if (state[SDL_SCANCODE_RIGHT]) {
-		gCamera.MoveRight(speed);
+		gApp.mCamera.MoveRight(speed);
 	}
 
 	if (state[SDL_SCANCODE_ESCAPE]) {
-	gQuit = true;
+	gApp.mQuit = true;
 	}
 }
 
@@ -203,7 +211,7 @@ void printSystemInfo() {
 	std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
 }
 
-void VertexSpecification() {
+void VertexSpecification(Mesh3D* mesh){
 	const vector<GLfloat> vertexData{
 		// First Triangle
 		// vertexs            // Colors
@@ -217,12 +225,12 @@ void VertexSpecification() {
 	};
 
 	// VAO
-	glGenVertexArrays(1, &gVertexArrayObject);
-	glBindVertexArray(gVertexArrayObject);
+	glGenVertexArrays(1, &mesh ->mVertexArrayObject);
+	glBindVertexArray(mesh->mVertexArrayObject);
 
 	// Start generating our VBO
-	glGenBuffers(1, &gVertexBufferObject);
-	glBindBuffer(GL_ARRAY_BUFFER, gVertexBufferObject);
+	glGenBuffers(1, &mesh -> mVertexBufferObject);
+	glBindBuffer(GL_ARRAY_BUFFER, mesh -> mVertexBufferObject);
 	glBufferData(GL_ARRAY_BUFFER,
 		vertexData.size() * sizeof(GLfloat),
 		vertexData.data(),
@@ -233,8 +241,8 @@ void VertexSpecification() {
 		2,0,1,3,2,1
 	};
 	// Setup the Index Buffer Object (IB0 i.e EBO)
-	glGenBuffers(1, &gIndexBufferObject);
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,gIndexBufferObject);
+	glGenBuffers(1, &mesh ->mIndexBufferObject);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,mesh ->mIndexBufferObject);
 	// Populate our Index Buffer
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER,
 		indexBufferData.size() * sizeof(GLuint),
@@ -329,7 +337,7 @@ void CreateGraphicsPipeline() {
 	std::string vertexShaderSource = LoadShaderAsString("default.vert");
 	std::string fragmentShaderSource = LoadShaderAsString("default.frag");
 
-	gGraphicsPipelineShaderProgram =
+	gApp.mGraphicsPipelineShaderProgram =
 		CreateShaderProgram(vertexShaderSource,fragmentShaderSource);
 }
 
@@ -337,25 +345,28 @@ void PreDraw() {
 	glDisable(GL_DEPTH_TEST);
 	glDisable(GL_CULL_FACE);
 
-	glViewport(0, 0, gScreenWidth, gScreenHeight);
+	glViewport(0, 0, gApp.mScreenWidth, gApp.mScreenHeight);
 	glClearColor(1.f, 1.f, 0.f, 1.f);
 
 	glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
-	glUseProgram(gGraphicsPipelineShaderProgram);
+	glUseProgram(gApp.mGraphicsPipelineShaderProgram);
 
-	g_uRotate -= 0.1f;
-	std::cout << "g_uRotate: " << g_uRotate << std::endl;
+	gMesh1.m_uRotate -= 0.1f;
+	std::cout << "gMesh1.m_uRotate: " << gMesh1.m_uRotate << std::endl;
+	
 
 	// Model transformation by translating our object into world space
-	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, g_uOffset));
-	model = glm::rotate(model, glm::radians(g_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
+	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, gMesh1.m_uOffset));
+	model = glm::rotate(model, glm::radians(gMesh1.m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
+
+	float uniformScale = gMesh1.m_uScale;
 
 	// Update our model matrix by applying a rotation after translation
-	model = glm::scale(model, glm::vec3(g_uScale,g_uScale,g_uScale));
+	model = glm::scale(model, glm::vec3(uniformScale, uniformScale, uniformScale));
 
 	// Retrieve our location of our Model Matrix
-	GLint u_ModelMatrixLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ModelMatrix");
+	GLint u_ModelMatrixLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
 
 	if (u_ModelMatrixLocation >= 0) {
 		glUniformMatrix4fv(u_ModelMatrixLocation,1,GL_FALSE,&model[0][0]);
@@ -366,9 +377,9 @@ void PreDraw() {
 		exit(EXIT_FAILURE);
 	}
 
-	glm::mat4 view = gCamera.GetViewMatrix();
+	glm::mat4 view = gApp.mCamera.GetViewMatrix();
 
-	GLint u_ViewLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_ViewMatrix");
+	GLint u_ViewLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ViewMatrix");
 
 	if (u_ViewLocation >= 0) {
 		glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
@@ -381,13 +392,13 @@ void PreDraw() {
 
 
 	// Projection matrix (in perspective)
-	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gScreenWidth/(float)gScreenHeight,
+	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth/(float)gApp.mScreenHeight,
 		0.1f,
 		10.0f
 		);
 
 	// Retrieve our location of our Perspective Matrix uniform
-	GLint u_ProjectionLocation = glGetUniformLocation(gGraphicsPipelineShaderProgram, "u_Projection");
+	GLint u_ProjectionLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
 
 	if (u_ProjectionLocation >= 0) {
 		glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
@@ -402,7 +413,7 @@ void PreDraw() {
 
 void Draw() {
 	// enable our attributes
-	glBindVertexArray(gVertexArrayObject);
+	glBindVertexArray(gMesh1.mVertexArrayObject);
 
 	// Render data
 	//glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -413,7 +424,7 @@ void Draw() {
 	glUseProgram(0);
 }
 
-void InitializeProgram() {
+void InitializeProgram(App* app) {
 	// sdl creation
 	if (SDL_Init(SDL_INIT_VIDEO) < 0) {
 		cout << "SDL Initialization failed!" << endl;
@@ -428,15 +439,15 @@ void InitializeProgram() {
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 
 	// 3. Create SDL Window with OpenGL support
-	window = SDL_CreateWindow(
+	app -> mGraphicsApplicationWindow = SDL_CreateWindow(
 		"SDL2 OpenGL",
 		SDL_WINDOWPOS_CENTERED,
 		SDL_WINDOWPOS_CENTERED,
-		gScreenWidth,
-		gScreenHeight,
+		app-> mScreenHeight,
+		app -> mScreenWidth,
 		SDL_WINDOW_SHOWN | SDL_WINDOW_OPENGL);
 
-	if (!window) {
+	if (!app -> mGraphicsApplicationWindow) {
 		cout << "failed to create the window" << endl;
 		SDL_Quit();
 
@@ -444,11 +455,11 @@ void InitializeProgram() {
 	}
 
 	// 4. Create OpenGL Context
-	context = SDL_GL_CreateContext(window);
+	app -> mOpenGLContext = SDL_GL_CreateContext(app -> mGraphicsApplicationWindow);
 
-	if (!context) {
+	if (!app -> mOpenGLContext) {
 		cout << "Failed to create OpenGL context" << SDL_GetError() << endl;
-		SDL_DestroyWindow(window);
+		SDL_DestroyWindow(app -> mGraphicsApplicationWindow);
 		SDL_Quit();
 		exit(1);
 	}
@@ -456,8 +467,8 @@ void InitializeProgram() {
 	// 5. Initialize GLAD
 	if (!gladLoadGLLoader(SDL_GL_GetProcAddress)) {
 		cout << "Failed to initialize GLAD" << endl;
-		SDL_GL_DeleteContext(context);
-		SDL_DestroyWindow(window);
+		SDL_GL_DeleteContext(gApp.mOpenGLContext);
+		SDL_DestroyWindow(app -> mGraphicsApplicationWindow);
 		SDL_Quit();
 		exit(1);
 	}
@@ -471,10 +482,10 @@ void InitializeProgram() {
 }
 
 void MainLoop() {
-	SDL_WarpMouseInWindow(window, gScreenWidth / 2, gScreenHeight / 2);
+	SDL_WarpMouseInWindow(gApp.mGraphicsApplicationWindow, gApp.mScreenWidth / 2, gApp.mScreenHeight / 2);
 	SDL_SetRelativeMouseMode(SDL_TRUE);
 
-	while (!gQuit) {
+	while (!gApp.mQuit) {
 		// Event Handling
 		Input();
 
@@ -489,14 +500,23 @@ void MainLoop() {
 		//glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		// Your OpenGL drawing code would go here
-		SDL_GL_SwapWindow(window);
+		SDL_GL_SwapWindow(gApp.mGraphicsApplicationWindow);
 	}
 }
 
 void CleanUp() {
-	// Cleanup
-	SDL_GL_DeleteContext(context);
-	SDL_DestroyWindow(window);
+	// Destroy our SDL2 Window
+	SDL_DestroyWindow(gApp.mGraphicsApplicationWindow);
+	gApp.mGraphicsApplicationWindow = nullptr;
+
+	// Delete our OpenGL objects
+	glDeleteBuffers(1, &gMesh1.mVertexBufferObject);
+	glDeleteVertexArrays(1, &gMesh1.mVertexBufferObject);
+
+	// Delete our Graphics pipeline
+	glDeleteProgram(gApp.mGraphicsPipelineShaderProgram);
+	
+	// Quit SDL subsystems
 	SDL_Quit();
 }
 
@@ -505,9 +525,9 @@ int main(int argc, char* argv[]) {
 
 
 	// 1. Initialize SDL
-	InitializeProgram();
+	InitializeProgram(&gApp);
 
-	VertexSpecification();
+	VertexSpecification(&gMesh1);
 
 	CreateGraphicsPipeline();
 
