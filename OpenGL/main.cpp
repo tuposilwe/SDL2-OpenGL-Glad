@@ -25,7 +25,7 @@ SDL_Window* window = nullptr;
 SDL_GLContext context = nullptr;
 
 SDL_Event e;
-bool quit = false;
+bool gQuit = false;
 
 
 void GlmBegginer() {
@@ -154,7 +154,7 @@ void Input() {
 
 	while (SDL_PollEvent(&e) != 0) {
 		if (e.type == SDL_QUIT) {
-			quit = true;
+			gQuit = true;
 		}
 		else if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_RESIZED) {
 			glViewport(0, 0, e.window.data1, e.window.data2);
@@ -189,6 +189,10 @@ void Input() {
 	}
 	if (state[SDL_SCANCODE_RIGHT]) {
 		gCamera.MoveRight(speed);
+	}
+
+	if (state[SDL_SCANCODE_ESCAPE]) {
+	gQuit = true;
 	}
 }
 
@@ -246,13 +250,13 @@ void VertexSpecification() {
 
 	// Stride = how many things you have parked together 
 	//  the offset = the position data begins in the buffer.
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT)*6, (void*)0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(GLfloat)*6, (void*)0);
 
 	// Color information
 	glEnableVertexAttribArray(1);
 	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
 
-	glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(GL_FLOAT) * 6, (void*)(sizeof(GL_FLOAT) * 3));
+	glVertexAttribPointer(1, 3, GL_FLOAT, false, sizeof(GLfloat) * 6, (void*)(sizeof(GLfloat) * 3));
 
 	// Unbind our currently bound Vertex Array Object
 	glBindVertexArray(0);
@@ -470,7 +474,7 @@ void MainLoop() {
 	SDL_WarpMouseInWindow(window, gScreenWidth / 2, gScreenHeight / 2);
 	SDL_SetRelativeMouseMode(SDL_TRUE);
 
-	while (!quit) {
+	while (!gQuit) {
 		// Event Handling
 		Input();
 
