@@ -15,25 +15,10 @@
 
 #include"Camera.hpp"
 
-using namespace std;
-
-// Globals
-struct App {
-	int mScreenWidth = 800;
-	int mScreenHeight = 800;
-	SDL_Window* mGraphicsApplicationWindow = nullptr;
-	SDL_GLContext mOpenGLContext = nullptr;
-	bool mQuit = false;
-	// Program Object (for our shaders)
-	GLuint mGraphicsPipelineShaderProgram = 0;
-	// Create a single global camera;
-	Camera mCamera;
-};
-
 SDL_Event e;
 
 
-
+using namespace std;
 void GlmBegginer() {
 	// Create a 'vertex' i.e point This is the local coordinates
 	// 1.0f at the end is the 'w' coordinate
@@ -90,6 +75,26 @@ void GlmBegginer() {
 	//std::cout << "B: " << glm::length(B) << std::endl;
 }
 
+// Globals
+struct App {
+	int mScreenWidth = 800;
+	int mScreenHeight = 800;
+	SDL_Window* mGraphicsApplicationWindow = nullptr;
+	SDL_GLContext mOpenGLContext = nullptr;
+	bool mQuit = false;
+	// Program Object (for our shaders)
+	GLuint mGraphicsPipelineShaderProgram = 0;
+	// Create a single global camera;
+	Camera mCamera;
+};
+
+
+struct Transform
+{
+	//glm::vec3 translation;
+	float x, y, z;
+};
+
 struct Mesh3D {
 	// VAO
 // Vertex Array Object(VA0)
@@ -109,17 +114,186 @@ struct Mesh3D {
 	// This is used to store the array of indices that we want
 	// to draw from,when we do indexed drawing.
 	GLuint mIndexBufferObject = 0;
+	// This is the graphics pipeline used with this mesh
+	GLuint mPipeline = 0;
+	Transform mTransform;
 
-	float m_uOffset = -2.0f;
+
 	float m_uRotate = 0.0f;
 	float m_uScale = 0.5f;
 
 };
 
 
+
 App gApp; // Global Application
 Mesh3D gMesh1;
+Mesh3D gMesh2;
 
+void MeshCreate(Mesh3D* mesh) {
+	const vector<GLfloat> vertexData{
+		// First Triangle
+		// vertexs            // Colors
+		-0.5f,-0.5f,0.0f,     1.0f,0.0f,0.0f, //0  left
+		0.5f,-0.5f,0.0f,      0.0f,1.0f,0.0f, //1  right
+		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f, //2 Top left
+
+		// Second Triangle
+		0.5f,0.5f,0.0f,      0.0f,0.0f,1.0f //3 Top right
+
+	};
+
+	// VAO
+	glGenVertexArrays(1, &mesh->mVertexArrayObject);
+	glBindVertexArray(mesh->mVertexArrayObject);
+
+	// Start generating our VBO
+	glGenBuffers(1, &mesh->mVertexBufferObject);
+	glBindBuffer(GL_ARRAY_BUFFER, mesh->mVertexBufferObject);
+	glBufferData(GL_ARRAY_BUFFER,
+		vertexData.size() * sizeof(GLfloat),
+		vertexData.data(),
+		GL_STATIC_DRAW
+	);
+
+	const std::vector<GLuint> indexBufferData = {
+		2,0,1,3,2,1
+	};
+	// Setup the Index Buffer Object (IB0 i.e EBO)
+	glGenBuffers(1, &mesh->mIndexBufferObject);
+	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->mIndexBufferObject);
+	// Populate our Index Buffer
+	glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+		indexBufferData.size() * sizeof(GLuint),
+		indexBufferData.data(),
+		GL_STATIC_DRAW);
+
+
+	// For our Given vertex array object , we need to tell OpenGL
+	// how the information in our buffer will be used.
+
+	glEnableVertexAttribArray(0);
+	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
+
+	// Stride = how many things you have parked together 
+	//  the offset = the position data begins in the buffer.
+	glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(GLfloat) * 6, (void*)0);
+
+	// Color information
+	glEnableVertexAttribArray(1);
+	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
+
+	glVertexAttribPointer(1, 3, GL_FLOAT, false, sizeof(GLfloat) * 6, (void*)(sizeof(GLfloat) * 3));
+
+	// Unbind our currently bound Vertex Array Object
+	glBindVertexArray(0);
+	// Disable any attributes we opened inour Vertex Attribute Array,
+	// as we do not want to leave them open.
+	glDisableVertexAttribArray(0);
+	glDisableVertexAttribArray(1);
+}
+
+void MeshSetPipeline(Mesh3D* mesh,GLuint pipeline) {
+
+	// Graphics pipeline setup
+	mesh->mPipeline = pipeline;
+}
+
+void MeshUpdate(Mesh3D* mesh) {
+	glUseProgram(mesh -> mPipeline);
+
+	mesh->m_uRotate -= 0.1f;
+	std::cout << "gMesh1.m_uRotate: " << mesh->m_uRotate << std::endl;
+
+
+	// Model transformation by translating our object into world space
+	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(mesh-> mTransform.x,
+	mesh-> mTransform.y,
+		mesh->mTransform.z));
+	model = glm::rotate(model, glm::radians(mesh->m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
+
+	float uniformScale = mesh->m_uScale;
+
+	// Update our model matrix by applying a rotation after translation
+	model = glm::scale(model, glm::vec3(uniformScale, uniformScale, uniformScale));
+
+	// Retrieve our location of our Model Matrix
+	GLint u_ModelMatrixLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
+
+	if (u_ModelMatrixLocation >= 0) {
+		glUniformMatrix4fv(u_ModelMatrixLocation, 1, GL_FALSE, &model[0][0]);
+	}
+	else
+	{
+		std::cout << "Could not find u_ModelMatrix: " << endl;
+		exit(EXIT_FAILURE);
+	}
+
+	glm::mat4 view = gApp.mCamera.GetViewMatrix();
+
+	GLint u_ViewLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ViewMatrix");
+
+	if (u_ViewLocation >= 0) {
+		glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
+	}
+	else
+	{
+		std::cout << "Could not find u_ViewMatrix: " << endl;
+		exit(EXIT_FAILURE);
+	}
+
+
+	// Projection matrix (in perspective)
+	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth / (float)gApp.mScreenHeight,
+		0.1f,
+		10.0f
+	);
+
+	// Retrieve our location of our Perspective Matrix uniform
+	GLint u_ProjectionLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
+
+	if (u_ProjectionLocation >= 0) {
+		glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
+	}
+	else
+	{
+		std::cout << "Could not find u_PerspectiveLocation: " << endl;
+		exit(EXIT_FAILURE);
+	}
+
+}
+
+/*
+* DrawMesh
+* The render function gets called once per loop.
+* Typically this includes 'glDraw' related calls, and prevent setup of buffers
+* for those calls
+*/
+
+void MeshDraw(Mesh3D* mesh) {
+	if (mesh == nullptr) {
+		return;
+	}
+
+	// Setup which graphics pipeline we are going to use
+	glUseProgram(mesh->mPipeline);
+
+	// enable our attributes
+	glBindVertexArray(mesh->mVertexArrayObject);
+
+	// Render data
+	//glDrawArrays(GL_TRIANGLES, 0, 6);
+	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+	//GLCheck(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);)
+
+	// Note: This is not necessary if we only have one graphics pipeline.
+	glUseProgram(0);
+}
+
+void MeshDelete(Mesh3D* mesh) {
+	glDeleteBuffers(1,&mesh->mVertexBufferObject);
+	glDeleteVertexArrays(1, &mesh->mVertexArrayObject);
+}
 
 static void GLClearAllErrors() {
 	while (glGetError() != GL_NO_ERROR) {
@@ -211,68 +385,7 @@ void printSystemInfo() {
 	std::cout << "Renderer: " << glGetString(GL_RENDERER) << std::endl;
 }
 
-void VertexSpecification(Mesh3D* mesh){
-	const vector<GLfloat> vertexData{
-		// First Triangle
-		// vertexs            // Colors
-		-0.5f,-0.5f,0.0f,     1.0f,0.0f,0.0f, //0  left
-		0.5f,-0.5f,0.0f,      0.0f,1.0f,0.0f, //1  right
-		-0.5f,0.5f,0.0f  ,      0.0f,0.0f,1.0f, //2 Top left
 
-		// Second Triangle
-		0.5f,0.5f,0.0f,      0.0f,0.0f,1.0f //3 Top right
-		
-	};
-
-	// VAO
-	glGenVertexArrays(1, &mesh ->mVertexArrayObject);
-	glBindVertexArray(mesh->mVertexArrayObject);
-
-	// Start generating our VBO
-	glGenBuffers(1, &mesh -> mVertexBufferObject);
-	glBindBuffer(GL_ARRAY_BUFFER, mesh -> mVertexBufferObject);
-	glBufferData(GL_ARRAY_BUFFER,
-		vertexData.size() * sizeof(GLfloat),
-		vertexData.data(),
-		GL_STATIC_DRAW
-	);
-
-	const std::vector<GLuint> indexBufferData = {
-		2,0,1,3,2,1
-	};
-	// Setup the Index Buffer Object (IB0 i.e EBO)
-	glGenBuffers(1, &mesh ->mIndexBufferObject);
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,mesh ->mIndexBufferObject);
-	// Populate our Index Buffer
-	glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-		indexBufferData.size() * sizeof(GLuint),
-		indexBufferData.data(),
-		GL_STATIC_DRAW);
-
-
-	// For our Given vertex array object , we need to tell OpenGL
-	// how the information in our buffer will be used.
-
-	glEnableVertexAttribArray(0);
-	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
-
-	// Stride = how many things you have parked together 
-	//  the offset = the position data begins in the buffer.
-	glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(GLfloat)*6, (void*)0);
-
-	// Color information
-	glEnableVertexAttribArray(1);
-	// we use 'glVertexAttribPointer' to figure out how we are going to move through the data
-
-	glVertexAttribPointer(1, 3, GL_FLOAT, false, sizeof(GLfloat) * 6, (void*)(sizeof(GLfloat) * 3));
-
-	// Unbind our currently bound Vertex Array Object
-	glBindVertexArray(0);
-	// Disable any attributes we opened inour Vertex Attribute Array,
-	// as we do not want to leave them open.
-	glDisableVertexAttribArray(0);
-	glDisableVertexAttribArray(1);
-}
 
 GLuint CompileShader(GLuint type, const string& source) {
 	GLuint shaderObject{};
@@ -341,88 +454,7 @@ void CreateGraphicsPipeline() {
 		CreateShaderProgram(vertexShaderSource,fragmentShaderSource);
 }
 
-void PreDraw() {
-	glDisable(GL_DEPTH_TEST);
-	glDisable(GL_CULL_FACE);
 
-	glViewport(0, 0, gApp.mScreenWidth, gApp.mScreenHeight);
-	glClearColor(1.f, 1.f, 0.f, 1.f);
-
-	glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-
-	glUseProgram(gApp.mGraphicsPipelineShaderProgram);
-
-	gMesh1.m_uRotate -= 0.1f;
-	std::cout << "gMesh1.m_uRotate: " << gMesh1.m_uRotate << std::endl;
-	
-
-	// Model transformation by translating our object into world space
-	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, gMesh1.m_uOffset));
-	model = glm::rotate(model, glm::radians(gMesh1.m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
-
-	float uniformScale = gMesh1.m_uScale;
-
-	// Update our model matrix by applying a rotation after translation
-	model = glm::scale(model, glm::vec3(uniformScale, uniformScale, uniformScale));
-
-	// Retrieve our location of our Model Matrix
-	GLint u_ModelMatrixLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
-
-	if (u_ModelMatrixLocation >= 0) {
-		glUniformMatrix4fv(u_ModelMatrixLocation,1,GL_FALSE,&model[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_ModelMatrix: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-	glm::mat4 view = gApp.mCamera.GetViewMatrix();
-
-	GLint u_ViewLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ViewMatrix");
-
-	if (u_ViewLocation >= 0) {
-		glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_ViewMatrix: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-
-	// Projection matrix (in perspective)
-	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth/(float)gApp.mScreenHeight,
-		0.1f,
-		10.0f
-		);
-
-	// Retrieve our location of our Perspective Matrix uniform
-	GLint u_ProjectionLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
-
-	if (u_ProjectionLocation >= 0) {
-		glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_PerspectiveLocation: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-}
-
-void Draw() {
-	// enable our attributes
-	glBindVertexArray(gMesh1.mVertexArrayObject);
-
-	// Render data
-	//glDrawArrays(GL_TRIANGLES, 0, 6);
-	glDrawElements(GL_TRIANGLES,6, GL_UNSIGNED_INT,0);
-	//GLCheck(glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);)
-
-	// Note: This is not necessary if we only have one graphics pipeline.
-	glUseProgram(0);
-}
 
 void InitializeProgram(App* app) {
 	// sdl creation
@@ -489,9 +521,22 @@ void MainLoop() {
 		// Event Handling
 		Input();
 
-		PreDraw();
+		glDisable(GL_DEPTH_TEST);
+		glDisable(GL_CULL_FACE);
 
-		Draw();
+		glViewport(0, 0, gApp.mScreenWidth, gApp.mScreenHeight);
+		glClearColor(1.f, 1.f, 0.f, 1.f);
+
+		glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
+
+		// Update our meshes prior to drawing
+		MeshUpdate(&gMesh1);
+		MeshDraw(&gMesh1);
+
+		MeshUpdate(&gMesh2);
+
+		MeshDraw(&gMesh2);
+
 
 		// OpenGL rendering
 		//glViewport(0, 0, 800, 600);  
@@ -509,9 +554,7 @@ void CleanUp() {
 	SDL_DestroyWindow(gApp.mGraphicsApplicationWindow);
 	gApp.mGraphicsApplicationWindow = nullptr;
 
-	// Delete our OpenGL objects
-	glDeleteBuffers(1, &gMesh1.mVertexBufferObject);
-	glDeleteVertexArrays(1, &gMesh1.mVertexBufferObject);
+	MeshDelete(&gMesh1);
 
 	// Delete our Graphics pipeline
 	glDeleteProgram(gApp.mGraphicsPipelineShaderProgram);
@@ -527,9 +570,20 @@ int main(int argc, char* argv[]) {
 	// 1. Initialize SDL
 	InitializeProgram(&gApp);
 
-	VertexSpecification(&gMesh1);
+	MeshCreate(&gMesh1);
+	gMesh1.mTransform.x = 0.0f;
+	gMesh1.mTransform.y = 0.0f;
+	gMesh1.mTransform.z = -2.0f;
+
+	MeshCreate(&gMesh2);
+	gMesh2.mTransform.x = 0.0f;
+	gMesh2.mTransform.y = 0.0f;
+	gMesh2.mTransform.z = -4.0f;
 
 	CreateGraphicsPipeline();
+
+	MeshSetPipeline(&gMesh1, gApp.mGraphicsPipelineShaderProgram);
+	MeshSetPipeline(&gMesh2, gApp.mGraphicsPipelineShaderProgram);
 
 	// Main rendering loop
 	MainLoop();
