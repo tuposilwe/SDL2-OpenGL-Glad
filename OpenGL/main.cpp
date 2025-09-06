@@ -130,6 +130,20 @@ App gApp; // Global Application
 Mesh3D gMesh1;
 Mesh3D gMesh2;
 
+// Returns the location of a uniform variable based on its name
+int FindUniformLocation(GLuint pipeline, const GLchar* name) {
+	// Retrieve our location of our Model Matrix
+	GLint location = glGetUniformLocation(pipeline, name);
+
+	if (location < 0)
+	{
+		std::cerr << "Could not find " << name << endl;
+		exit(EXIT_FAILURE);
+	}
+
+	return location;
+}
+
 void MeshCreate(Mesh3D* mesh) {
 	const vector<GLfloat> vertexData{
 		// First Triangle
@@ -199,70 +213,6 @@ void MeshSetPipeline(Mesh3D* mesh,GLuint pipeline) {
 	mesh->mPipeline = pipeline;
 }
 
-void MeshUpdate(Mesh3D* mesh) {
-	glUseProgram(mesh -> mPipeline);
-
-	mesh->m_uRotate -= 0.1f;
-	std::cout << "gMesh1.m_uRotate: " << mesh->m_uRotate << std::endl;
-
-
-	// Model transformation by translating our object into world space
-	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(mesh-> mTransform.x,
-	mesh-> mTransform.y,
-		mesh->mTransform.z));
-	model = glm::rotate(model, glm::radians(mesh->m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
-
-	float uniformScale = mesh->m_uScale;
-
-	// Update our model matrix by applying a rotation after translation
-	model = glm::scale(model, glm::vec3(uniformScale, uniformScale, uniformScale));
-
-	// Retrieve our location of our Model Matrix
-	GLint u_ModelMatrixLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
-
-	if (u_ModelMatrixLocation >= 0) {
-		glUniformMatrix4fv(u_ModelMatrixLocation, 1, GL_FALSE, &model[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_ModelMatrix: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-	glm::mat4 view = gApp.mCamera.GetViewMatrix();
-
-	GLint u_ViewLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ViewMatrix");
-
-	if (u_ViewLocation >= 0) {
-		glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_ViewMatrix: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-
-	// Projection matrix (in perspective)
-	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth / (float)gApp.mScreenHeight,
-		0.1f,
-		10.0f
-	);
-
-	// Retrieve our location of our Perspective Matrix uniform
-	GLint u_ProjectionLocation = glGetUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
-
-	if (u_ProjectionLocation >= 0) {
-		glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
-	}
-	else
-	{
-		std::cout << "Could not find u_PerspectiveLocation: " << endl;
-		exit(EXIT_FAILURE);
-	}
-
-}
-
 /*
 * DrawMesh
 * The render function gets called once per loop.
@@ -277,6 +227,46 @@ void MeshDraw(Mesh3D* mesh) {
 
 	// Setup which graphics pipeline we are going to use
 	glUseProgram(mesh->mPipeline);
+
+	glUseProgram(mesh->mPipeline);
+
+	mesh->m_uRotate -= 0.1f;
+	std::cout << "gMesh1.m_uRotate: " << mesh->m_uRotate << std::endl;
+
+
+	// Model transformation by translating our object into world space
+	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(mesh->mTransform.x, mesh->mTransform.y, mesh->mTransform.z));
+	model = glm::rotate(model, glm::radians(mesh->m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
+
+
+	// Update our model matrix by applying a rotation after translation
+	model = glm::scale(model, glm::vec3(mesh->m_uScale, mesh->m_uScale, mesh->m_uScale));
+
+	// Retrieve our location of our Model Matrix
+	GLint u_ModelMatrixLocation = FindUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
+
+	glUniformMatrix4fv(u_ModelMatrixLocation, 1, GL_FALSE, &model[0][0]);
+
+	glm::mat4 view = gApp.mCamera.GetViewMatrix();
+
+	// Handle the 'view' matrix
+	// NOTE: often times we combine the model and the view matrix together to just send in 1 uniform.
+	GLint u_ViewLocation = FindUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ViewMatrix");
+
+	glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
+
+
+	// Projection matrix (in perspective)
+	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth / (float)gApp.mScreenHeight,
+		0.1f,
+		10.0f
+	);
+
+	// Retrieve our location of our Perspective Matrix uniform
+	GLint u_ProjectionLocation = FindUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
+
+	glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
+
 
 	// enable our attributes
 	glBindVertexArray(mesh->mVertexArrayObject);
@@ -530,10 +520,8 @@ void MainLoop() {
 		glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
 		// Update our meshes prior to drawing
-		MeshUpdate(&gMesh1);
-		MeshDraw(&gMesh1);
 
-		MeshUpdate(&gMesh2);
+		MeshDraw(&gMesh1);
 
 		MeshDraw(&gMesh2);
 
