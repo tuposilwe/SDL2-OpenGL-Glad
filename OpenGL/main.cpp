@@ -255,14 +255,9 @@ void MeshDraw(Mesh3D* mesh) {
 
 	glUniformMatrix4fv(u_ViewLocation, 1, GL_FALSE, &view[0][0]);
 
-
-	// Projection matrix (in perspective)
-	glm::mat4 perspective = glm::perspective(glm::radians(45.0f), (float)gApp.mScreenWidth / (float)gApp.mScreenHeight,
-		0.1f,
-		10.0f
-	);
-
-	// Retrieve our location of our Perspective Matrix uniform
+	 
+	// Retrieve our location of our projection Matrix uniform
+	glm::mat4 perspective = gApp.mCamera.GetProjectionMatrix();
 	GLint u_ProjectionLocation = FindUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_Projection");
 
 	glUniformMatrix4fv(u_ProjectionLocation, 1, GL_FALSE, &perspective[0][0]);
@@ -557,6 +552,12 @@ int main(int argc, char* argv[]) {
 
 	// 1. Initialize SDL
 	InitializeProgram(&gApp);
+
+	// Setup our camera
+	gApp.mCamera.SetProjectionMatrix(glm::radians(45.0f),
+		(float)gApp.mScreenWidth/ (float)gApp.mScreenHeight,
+		0.1f,
+        10.0f);
 
 	MeshCreate(&gMesh1);
 	gMesh1.mTransform.x = 0.0f;
