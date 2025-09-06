@@ -92,7 +92,7 @@ struct App {
 struct Transform
 {
 	//glm::vec3 translation;
-	float x, y, z;
+	glm::mat4 mModelMatrix{glm::mat4(1.0f)};
 };
 
 struct Mesh3D {
@@ -144,6 +144,44 @@ int FindUniformLocation(GLuint pipeline, const GLchar* name) {
 	return location;
 }
 
+/*
+Translates a mesh -- updating its model matrix
+*/
+
+void MeshTranslate(Mesh3D* mesh,float x,float y,float z) {
+	// Update our model matrix by applying a rotation after translation
+	mesh->mTransform.mModelMatrix = glm::translate(mesh->mTransform.mModelMatrix, glm::vec3(x,y,z));
+}
+
+/*
+Rotates a mesh about an arbitray 'axis' (i.e a vec3)
+*/
+void MeshRotate(Mesh3D* mesh,float angle,glm::vec3 axis) {
+	mesh->mTransform.mModelMatrix = glm::rotate(
+		mesh->mTransform.mModelMatrix,
+         glm::radians(angle),
+		axis);
+}
+
+/*
+ Scale a mesh in a non-uniform way
+*/
+void MeshScale(Mesh3D* mesh, float x,float y,float z) {
+	mesh->mTransform.mModelMatrix = glm::scale(
+		mesh->mTransform.mModelMatrix,
+		glm::vec3(x,y,z));
+}
+
+//mesh->m_uRotate -= 0.1f;
+//std::cout << "gMesh1.m_uRotate: " << mesh->m_uRotate << std::endl;
+//
+//
+//// Model transformation by translating our object into world space
+//
+//
+//model = glm::rotate(model, glm::radians(mesh->m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
+//model = glm::scale(model, glm::vec3(mesh->m_uScale, mesh->m_uScale, mesh->m_uScale));
+// 
 void MeshCreate(Mesh3D* mesh) {
 	const vector<GLfloat> vertexData{
 		// First Triangle
@@ -228,24 +266,10 @@ void MeshDraw(Mesh3D* mesh) {
 	// Setup which graphics pipeline we are going to use
 	glUseProgram(mesh->mPipeline);
 
-	glUseProgram(mesh->mPipeline);
-
-	mesh->m_uRotate -= 0.1f;
-	std::cout << "gMesh1.m_uRotate: " << mesh->m_uRotate << std::endl;
-
-
-	// Model transformation by translating our object into world space
-	glm::mat4  model = glm::translate(glm::mat4(1.0f), glm::vec3(mesh->mTransform.x, mesh->mTransform.y, mesh->mTransform.z));
-	model = glm::rotate(model, glm::radians(mesh->m_uRotate), glm::vec3(0.0f, 1.0f, 0.0f));
-
-
-	// Update our model matrix by applying a rotation after translation
-	model = glm::scale(model, glm::vec3(mesh->m_uScale, mesh->m_uScale, mesh->m_uScale));
-
 	// Retrieve our location of our Model Matrix
 	GLint u_ModelMatrixLocation = FindUniformLocation(gApp.mGraphicsPipelineShaderProgram, "u_ModelMatrix");
 
-	glUniformMatrix4fv(u_ModelMatrixLocation, 1, GL_FALSE, &model[0][0]);
+	glUniformMatrix4fv(u_ModelMatrixLocation, 1, GL_FALSE, &mesh->mTransform.mModelMatrix[0][0]);
 
 	glm::mat4 view = gApp.mCamera.GetViewMatrix();
 
@@ -515,9 +539,18 @@ void MainLoop() {
 		glClear(GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
 
 		// Update our meshes prior to drawing
+		static float rotate = 0.5f;
+
+		MeshRotate(&gMesh1, rotate, glm::vec3(0.0f, 1.0f, 0.0f));
+		MeshRotate(&gMesh2, -rotate, glm::vec3(0.0f, 1.0f, 0.0f));
+
+		// Draw calls in OpenGL
+	  /*
+	   When we 'draw' in OpenGL, this activates the graphics pipeline.
+	  */
+
 
 		MeshDraw(&gMesh1);
-
 		MeshDraw(&gMesh2);
 
 
@@ -560,14 +593,12 @@ int main(int argc, char* argv[]) {
         10.0f);
 
 	MeshCreate(&gMesh1);
-	gMesh1.mTransform.x = 0.0f;
-	gMesh1.mTransform.y = 0.0f;
-	gMesh1.mTransform.z = -2.0f;
+	MeshTranslate(&gMesh1, 0.0f, 0.0f, -2.0f);
+	MeshScale(&gMesh1, 1.0f, 1.0f, 1.0f);
 
 	MeshCreate(&gMesh2);
-	gMesh2.mTransform.x = 0.0f;
-	gMesh2.mTransform.y = 0.0f;
-	gMesh2.mTransform.z = -4.0f;
+	MeshTranslate(&gMesh2,0.0f,0.0f,-4.0f);
+	MeshScale(&gMesh2,1.0f,2.0f,1.0f);
 
 	CreateGraphicsPipeline();
 
